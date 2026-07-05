@@ -32,6 +32,7 @@ must fail loudly, not silently pull a stale PyPI version.
 
 ```powershell
 python -m sc2ra "C:\...\Replays\Multiplayer\my_game.SC2Replay"          # text report
+python -m sc2ra "C:\...\my_game.SC2Replay" --player kath                # just my stream + findings
 python -m sc2ra "C:\...\my_game.SC2Replay" --json                       # JSON report
 python -m sc2ra "C:\...\Replays\Multiplayer" --out-dir data\reports     # batch -> one .json each
 ```
@@ -62,10 +63,11 @@ Per player, chronological, `mm:ss  supply  text`:
 
 - Parser is 1v1-only and needs 2 players (Zephyrus constraint) - single
   player vs AI practice replays currently fail to parse.
-- Live 5.0.16 protocols (97364, 97425) are vendored in the parser fork.
-  Zephyrus gamedata (unit costs) falls back to the nearest older build, so
-  cost annotations for units changed in 5.0.16 may lag until a gamedata
-  refresh.
+- Live 5.0.16 support lives in the parser fork: vendored protocols
+  97364/97425 plus per-build gamedata (chrono ability id remapped 722->724,
+  costs refreshed from the 5.0.16 engine dump). The JSON report also carries
+  a ~30s-sampled per-player timeseries (workers, floats, income, army value)
+  for the future coaching layer.
 - `killed_by` can be unattributed if the killer died first; such deaths are
   not in the stream.
 - Chronoboost target resolution depends on replay build; when unresolved the
