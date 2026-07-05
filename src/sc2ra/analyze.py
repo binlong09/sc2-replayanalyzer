@@ -103,7 +103,24 @@ def _findings_text(replay: Any, findings: list[Finding]) -> str:
     return "\n".join(out)
 
 
-def report_to_text(report: dict[str, Any]) -> str:
+def resolve_player(report: dict[str, Any], who: str | None) -> int | None:
+    """Resolve a --player value (pid or case-insensitive name prefix)."""
+    if who is None:
+        return None
+    if who.isdigit() and int(who) in {p["pid"] for p in report["players"]}:
+        return int(who)
+    matches = [p["pid"] for p in report["players"]
+               if p["name"].lower().startswith(who.lower())]
+    if len(matches) != 1:
+        names = ", ".join(f"{p['pid']}={p['name']}" for p in report["players"])
+        raise ValueError(f"--player {who!r} does not match exactly one of: {names}")
+    return matches[0]
+
+
+def report_to_text(report: dict[str, Any], only_pid: int | None = None) -> str:
     replay = report["_replay"]
-    stream = render_game(replay, report["_events"])
-    return stream + "\n" + _findings_text(replay, report["_findings"])
+    stream = render_game(replay, report["_events"], only_pid=only_pid)
+    findings = report["_findings"]
+    if only_pid is not None:
+        findings = [f for f in findings if f.pid == only_pid]
+    return stream + "\n" + _findings_text(replay, findings)

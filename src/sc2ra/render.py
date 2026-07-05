@@ -109,8 +109,9 @@ def render_stream(events: list[Event], pid: int,
     return "\n".join(lines)
 
 
-def render_game(replay, events: list[Event]) -> str:
-    """Full text report header + one stream section per player."""
+def render_game(replay, events: list[Event], only_pid: int | None = None) -> str:
+    """Full text report header + one stream section per player (or just
+    `only_pid`'s)."""
     meta = replay.metadata
     out: list[str] = []
     matchup = " vs ".join(
@@ -121,6 +122,8 @@ def render_game(replay, events: list[Event]) -> str:
     out.append(f"length {fmt_time(meta.get('game_length', 0))}, "
                f"build {meta.get('base_build', '?')}, played {meta.get('played_at', '?')}")
     for pid, p in replay.players.items():
+        if only_pid is not None and pid != only_pid:
+            continue
         out.append("")
         out.append(f"--- Player {pid}: {p.name} ({p.race}) ---")
         out.append(render_stream(events, pid))

@@ -67,6 +67,20 @@ def test_too_short_game_text():
     assert "clean macro" not in text
 
 
+def test_player_filter(report):
+    from sc2ra.analyze import resolve_player
+    assert resolve_player(report, None) is None
+    assert resolve_player(report, "1") == 1
+    assert resolve_player(report, "calm") == 1
+    assert resolve_player(report, "AGGR") == 2
+    with pytest.raises(ValueError):
+        resolve_player(report, "nosuchplayer")
+    text = report_to_text(report, only_pid=1)
+    assert "--- Player 1: Calm" in text
+    assert "--- Player 2:" not in text
+    assert "Aggression (Terran)\n" not in text.split("=== Findings ===")[1]
+
+
 def test_worker_singular_plural(report):
     text = report_to_text(report)
     assert "1 workers missed" not in text

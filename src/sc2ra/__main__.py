@@ -11,12 +11,16 @@ import json
 import sys
 from pathlib import Path
 
-from sc2ra.analyze import analyze_replay, report_to_json_dict, report_to_text
+from sc2ra.analyze import analyze_replay, report_to_json_dict, report_to_text, resolve_player
 
 
 def _analyze_one(path: Path, args: argparse.Namespace) -> int:
     try:
         report = analyze_replay(path, network=args.network)
+        only_pid = resolve_player(report, args.player)
+    except ValueError as e:
+        print(f"error: {e}", file=sys.stderr)
+        return 2
     except Exception as e:
         print(f"error: {path.name}: {type(e).__name__}: {e}", file=sys.stderr)
         return 1
@@ -24,7 +28,7 @@ def _analyze_one(path: Path, args: argparse.Namespace) -> int:
         json.dump(report_to_json_dict(report), sys.stdout, indent=2, ensure_ascii=False)
         print()
     else:
-        print(report_to_text(report))
+        print(report_to_text(report, only_pid=only_pid))
     return 0
 
 
@@ -64,6 +68,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("path", help="a .SC2Replay file or a directory of them")
     parser.add_argument("--json", action="store_true",
                         help="emit the JSON report instead of text")
+    parser.add_argument("--player", metavar="NAME_OR_PID",
+                        help="show only this player's stream and findings "
+                             "(name prefix or pid; text mode only)")
     parser.add_argument("--out-dir", default="data/reports",
                         help="output directory for directory mode")
     parser.add_argument("--network", action="store_true",
