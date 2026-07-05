@@ -25,7 +25,15 @@ def _analyze_one(path: Path, args: argparse.Namespace) -> int:
     except Exception as e:
         print(f"error: {path.name}: {type(e).__name__}: {e}", file=sys.stderr)
         return 1
-    if args.html:
+    if args.post:
+        from sc2ra.post import PostError, post_report
+        try:
+            res = post_report(args.post, report_to_json_dict(report), token=args.token)
+        except PostError as e:
+            print(f"error: {e}", file=sys.stderr)
+            return 1
+        print(f"ingested {path.name}: {res}", file=sys.stderr)
+    elif args.html:
         from sc2ra.render_html import render_html
         dest = Path(args.html) if args.html != "-" else Path(path.stem + ".html")
         dest.write_text(render_html(report), encoding="utf-8")
@@ -40,7 +48,8 @@ def _analyze_one(path: Path, args: argparse.Namespace) -> int:
 
 def _analyze_dir(src: Path, args: argparse.Namespace) -> int:
     out_dir = Path(args.out_dir)
-    out_dir.mkdir(parents=True, exist_ok=True)
+    if not args.post:
+        out_dir.mkdir(parents=True, exist_ok=True)
     replays = sorted(src.glob("*.SC2Replay"))
     if not replays:
         print(f"no .SC2Replay files in {src}", file=sys.stderr)
@@ -52,6 +61,17 @@ def _analyze_dir(src: Path, args: argparse.Namespace) -> int:
         except Exception as e:
             print(f"SKIP {r.name}: {type(e).__name__}: {e}", file=sys.stderr)
             fail += 1
+            continue
+        if args.post:
+            from sc2ra.post import PostError, post_report
+            try:
+                post_report(args.post, report_to_json_dict(report), token=args.token)
+            except PostError as e:
+                print(f"SKIP {r.name}: {e}", file=sys.stderr)
+                fail += 1
+                continue
+            ok += 1
+            print(f"  ingested {r.name}", file=sys.stderr)
             continue
         dest = out_dir / (r.stem + ".json")
         with dest.open("w", encoding="utf-8") as f:
@@ -88,6 +108,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--summary", action="store_true",
                         help="aggregate a directory of report .json files "
                              "for --player: recurring mistakes across games")
+    parser.add_argument("--post", metavar="URL",
+                        help="POST report JSON to the sc2ra web app "
+                             "(e.g. http://localhost:3000/api/ingest)")
+    parser.add_argument("--token", default=None,
+                        help="bearer token for --post (matches the app's INGEST_TOKEN)")
     parser.add_argument("--min-build", type=int, default=None,
                         help="with --summary: only count games at or above "
                              "this base build (97364 = live 5.0.16)")

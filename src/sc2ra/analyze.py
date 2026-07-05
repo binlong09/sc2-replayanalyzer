@@ -1,6 +1,7 @@
 """Orchestrate: parse -> events -> findings -> report (text or JSON-ready)."""
 from __future__ import annotations
 
+import hashlib
 from pathlib import Path
 from typing import Any
 
@@ -12,6 +13,14 @@ from sc2ra.render import fmt_time, render_game
 
 
 TIMESERIES_SAMPLE_S = 30
+
+
+def _sha256(path: Path) -> str:
+    h = hashlib.sha256()
+    with path.open("rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
 
 
 def _timeseries(replay: Any, sample_s: float = TIMESERIES_SAMPLE_S) -> dict[int, list[dict[str, Any]]]:
@@ -53,6 +62,7 @@ def analyze_replay(path: str | Path, *, network: bool = False) -> dict[str, Any]
     played_at = meta.get("played_at")
     report: dict[str, Any] = {
         "replay": str(path),
+        "replay_hash": _sha256(Path(path)),
         "map": meta.get("map"),
         "played_at": played_at.isoformat() if hasattr(played_at, "isoformat") else str(played_at),
         "game_length_s": meta.get("game_length"),
