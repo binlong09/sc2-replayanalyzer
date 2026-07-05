@@ -14,17 +14,11 @@ from __future__ import annotations
 import json
 from typing import Any
 
-from sc2ra.analyze import _timeseries, report_to_json_dict
+from sc2ra.analyze import report_to_ingest_dict
 from sc2ra.render import _FRIENDLY
 
-VIEWER_SAMPLE_S = 5  # chart sampling; the coaching JSON keeps its own rate
-
-
 def render_html(report: dict[str, Any]) -> str:
-    payload = report_to_json_dict(report)
-    if "_replay" in report:
-        payload = dict(payload)
-        payload["timeseries"] = _timeseries(report["_replay"], VIEWER_SAMPLE_S)
+    payload = report_to_ingest_dict(report)
     # `</` must not terminate the <script> block (player/unit names are
     # attacker-ish input); JSON stays valid because \/ decodes to /.
     data = json.dumps(payload, ensure_ascii=False).replace("</", "<\\/")

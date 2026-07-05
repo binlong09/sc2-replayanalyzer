@@ -94,6 +94,19 @@ def report_to_json_dict(report: dict[str, Any]) -> dict[str, Any]:
     return {k: v for k, v in report.items() if not k.startswith("_")}
 
 
+VIEWER_SAMPLE_S = 5
+
+
+def report_to_ingest_dict(report: dict[str, Any]) -> dict[str, Any]:
+    """Payload for the web app: same report, denser timeseries (the web
+    viewer charts want ~5s resolution, the coaching JSON keeps 30s)."""
+    payload = report_to_json_dict(report)
+    if "_replay" in report:
+        payload = dict(payload)
+        payload["timeseries"] = _timeseries(report["_replay"], VIEWER_SAMPLE_S)
+    return payload
+
+
 MIN_ANALYSIS_S = 60  # below this, "no findings" means "nothing to analyze"
 
 

@@ -12,7 +12,8 @@ import json
 import sys
 from pathlib import Path
 
-from sc2ra.analyze import analyze_replay, report_to_json_dict, report_to_text, resolve_player
+from sc2ra.analyze import (analyze_replay, report_to_ingest_dict,
+                           report_to_json_dict, report_to_text, resolve_player)
 
 
 def _analyze_one(path: Path, args: argparse.Namespace) -> int:
@@ -28,7 +29,7 @@ def _analyze_one(path: Path, args: argparse.Namespace) -> int:
     if args.post:
         from sc2ra.post import PostError, post_report
         try:
-            res = post_report(args.post, report_to_json_dict(report), token=args.token)
+            res = post_report(args.post, report_to_ingest_dict(report), token=args.token)
         except PostError as e:
             print(f"error: {e}", file=sys.stderr)
             return 1
@@ -65,7 +66,7 @@ def _analyze_dir(src: Path, args: argparse.Namespace) -> int:
         if args.post:
             from sc2ra.post import PostError, post_report
             try:
-                post_report(args.post, report_to_json_dict(report), token=args.token)
+                post_report(args.post, report_to_ingest_dict(report), token=args.token)
             except PostError as e:
                 print(f"SKIP {r.name}: {e}", file=sys.stderr)
                 fail += 1
