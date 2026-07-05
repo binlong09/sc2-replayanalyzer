@@ -38,6 +38,25 @@ def test_text_report_structure(report):
     assert "supply blocked" in text
 
 
+def test_timeseries_in_report(report):
+    """~30s-sampled per-player series for the coaching layer."""
+    ts = report["timeseries"]
+    assert set(ts) == {1, 2}
+    rows = ts[1]
+    assert len(rows) > 10
+    for key in ("time_s", "supply", "supply_cap", "workers_active",
+                "minerals_floated", "gas_floated", "army_value",
+                "mineral_income", "gas_income"):
+        assert key in rows[0], key
+    times = [r["time_s"] for r in rows]
+    assert times == sorted(times)
+    assert 25 <= times[2] - times[1] <= 40
+    late = rows[-1]
+    assert late["workers_active"] > 20
+    payload = report_to_json_dict(report)
+    assert "timeseries" in payload
+
+
 def test_too_short_game_text():
     """A loading-screen leave must not read as 'clean macro game'."""
     from types import SimpleNamespace

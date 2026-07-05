@@ -11,6 +11,36 @@ from sc2ra.events import Event, build_events
 from sc2ra.render import fmt_time, render_game
 
 
+TIMESERIES_SAMPLE_S = 30
+
+
+def _timeseries(replay: Any) -> dict[int, list[dict[str, Any]]]:
+    """Per-player ~30s-sampled series. The genai coaching layer reads trends
+    (worker curve, float curve, army value) from here instead of re-parsing."""
+    from sc2ra.events import GAMELOOPS_PER_SECOND
+
+    out: dict[int, list[dict[str, Any]]] = {pid: [] for pid in replay.players}
+    next_sample = {pid: 0.0 for pid in replay.players}
+    for tick in replay.timeline:
+        for pid, ps in tick.items():
+            t_s = ps["gameloop"] / GAMELOOPS_PER_SECOND
+            if t_s < next_sample[pid]:
+                continue
+            next_sample[pid] = t_s + TIMESERIES_SAMPLE_S
+            out[pid].append({
+                "time_s": round(t_s, 1),
+                "supply": ps["supply"],
+                "supply_cap": ps["supply_cap"],
+                "workers_active": ps["workers_active"],
+                "minerals_floated": ps["unspent_resources"]["minerals"],
+                "gas_floated": ps["unspent_resources"]["gas"],
+                "mineral_income": ps["resource_collection_rate"]["minerals"],
+                "gas_income": ps["resource_collection_rate"]["gas"],
+                "army_value": ps["total_army_value"],
+            })
+    return out
+
+
 def analyze_replay(path: str | Path, *, network: bool = False) -> dict[str, Any]:
     """Full analysis of one replay. Returns a JSON-serializable report plus
     the live objects under private keys for text rendering."""
@@ -41,6 +71,7 @@ def analyze_replay(path: str | Path, *, network: bool = False) -> dict[str, Any]
         ],
         "events": [e.to_dict() for e in events],
         "findings": [f.to_dict() for f in findings],
+        "timeseries": _timeseries(replay),
         "_replay": replay,
         "_events": events,
         "_findings": findings,
