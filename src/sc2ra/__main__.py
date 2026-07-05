@@ -3,6 +3,7 @@
   python -m sc2ra <replay.SC2Replay>            # text report to stdout
   python -m sc2ra <replay.SC2Replay> --json     # JSON report to stdout
   python -m sc2ra <dir> --out-dir data/reports  # batch: one .json per replay
+  python -m sc2ra <reports-dir> --summary --player kath   # cross-game recap
 """
 from __future__ import annotations
 
@@ -76,9 +77,31 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--network", action="store_true",
                         help="allow map downloads (Zerg creep dimensions; not "
                              "needed for the stream or findings)")
+    parser.add_argument("--summary", action="store_true",
+                        help="aggregate a directory of report .json files "
+                             "for --player: recurring mistakes across games")
+    parser.add_argument("--min-build", type=int, default=None,
+                        help="with --summary: only count games at or above "
+                             "this base build (97364 = live 5.0.16)")
     args = parser.parse_args(argv)
 
     path = Path(args.path)
+    if args.summary:
+        if not args.player:
+            parser.error("--summary requires --player")
+        from sc2ra.summarize import load_reports, summarize, summary_to_text
+        reports = load_reports(path)
+        if not reports:
+            print(f"error: no report .json files in {path} "
+                  "(run batch analysis first)", file=sys.stderr)
+            return 2
+        try:
+            print(summary_to_text(summarize(reports, args.player,
+                                            min_build=args.min_build)))
+        except ValueError as e:
+            print(f"error: {e}", file=sys.stderr)
+            return 2
+        return 0
     if path.is_dir():
         return _analyze_dir(path, args)
     if not path.exists():
