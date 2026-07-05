@@ -52,9 +52,15 @@ def report_to_json_dict(report: dict[str, Any]) -> dict[str, Any]:
     return {k: v for k, v in report.items() if not k.startswith("_")}
 
 
+MIN_ANALYSIS_S = 60  # below this, "no findings" means "nothing to analyze"
+
+
 def _findings_text(replay: Any, findings: list[Finding]) -> str:
     out = ["", "=== Findings ==="]
-    if not findings:
+    game_length_s = replay.metadata.get("game_length") or 0
+    if not findings and game_length_s < MIN_ANALYSIS_S:
+        out.append(f"(game too short to analyze - {fmt_time(game_length_s)})")
+    elif not findings:
         out.append("(none - clean macro game)")
     for pid, player in replay.players.items():
         mine = [f for f in findings if f.pid == pid]

@@ -38,6 +38,16 @@ def test_text_report_structure(report):
     assert "supply blocked" in text
 
 
+def test_too_short_game_text():
+    """A loading-screen leave must not read as 'clean macro game'."""
+    from types import SimpleNamespace
+    from sc2ra.analyze import _findings_text
+    replay = SimpleNamespace(metadata={"game_length": 0}, players={})
+    text = _findings_text(replay, [])
+    assert "too short" in text
+    assert "clean macro" not in text
+
+
 def test_worker_singular_plural(report):
     text = report_to_text(report)
     assert "1 workers missed" not in text
