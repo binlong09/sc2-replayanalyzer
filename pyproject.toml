@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "sc2-replayanalyzer"
+version = "0.1.0"
+description = "StarCraft 2 replay analyzer: human-readable event streams + macro mistake detection"
+requires-python = ">=3.11"
+# zephyrus-sc2-parser is intentionally NOT listed: install the sibling fork
+# editable (pip install -e ../zephyrus-sc2-parser) so a missing sibling fails
+# loudly instead of silently pulling a stale PyPI version.
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
