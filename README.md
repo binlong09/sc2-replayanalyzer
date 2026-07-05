@@ -34,6 +34,7 @@ must fail loudly, not silently pull a stale PyPI version.
 python -m sc2ra "C:\...\Replays\Multiplayer\my_game.SC2Replay"          # text report
 python -m sc2ra "C:\...\my_game.SC2Replay" --player kath                # just my stream + findings
 python -m sc2ra "C:\...\my_game.SC2Replay" --json                       # JSON report
+python -m sc2ra "C:\...\my_game.SC2Replay" --html                       # visual viewer -> my_game.html
 python -m sc2ra "C:\...\Replays\Multiplayer" --out-dir data\reports     # batch -> one .json each
 python -m sc2ra data\reports --summary --player kath --min-build 97364  # recurring mistakes, live patch
 ```
