@@ -14,9 +14,10 @@ from sc2ra.render import fmt_time, render_game
 TIMESERIES_SAMPLE_S = 30
 
 
-def _timeseries(replay: Any) -> dict[int, list[dict[str, Any]]]:
-    """Per-player ~30s-sampled series. The genai coaching layer reads trends
-    (worker curve, float curve, army value) from here instead of re-parsing."""
+def _timeseries(replay: Any, sample_s: float = TIMESERIES_SAMPLE_S) -> dict[int, list[dict[str, Any]]]:
+    """Per-player sampled series. The genai coaching layer reads trends
+    (worker curve, float curve, army value) from here instead of re-parsing;
+    the HTML viewer requests a denser sampling."""
     from sc2ra.events import GAMELOOPS_PER_SECOND
 
     out: dict[int, list[dict[str, Any]]] = {pid: [] for pid in replay.players}
@@ -26,7 +27,7 @@ def _timeseries(replay: Any) -> dict[int, list[dict[str, Any]]]:
             t_s = ps["gameloop"] / GAMELOOPS_PER_SECOND
             if t_s < next_sample[pid]:
                 continue
-            next_sample[pid] = t_s + TIMESERIES_SAMPLE_S
+            next_sample[pid] = t_s + sample_s
             out[pid].append({
                 "time_s": round(t_s, 1),
                 "supply": ps["supply"],

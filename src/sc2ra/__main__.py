@@ -25,7 +25,12 @@ def _analyze_one(path: Path, args: argparse.Namespace) -> int:
     except Exception as e:
         print(f"error: {path.name}: {type(e).__name__}: {e}", file=sys.stderr)
         return 1
-    if args.json:
+    if args.html:
+        from sc2ra.render_html import render_html
+        dest = Path(args.html) if args.html != "-" else Path(path.stem + ".html")
+        dest.write_text(render_html(report), encoding="utf-8")
+        print(f"wrote {dest}", file=sys.stderr)
+    elif args.json:
         json.dump(report_to_json_dict(report), sys.stdout, indent=2, ensure_ascii=False)
         print()
     else:
@@ -69,6 +74,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("path", help="a .SC2Replay file or a directory of them")
     parser.add_argument("--json", action="store_true",
                         help="emit the JSON report instead of text")
+    parser.add_argument("--html", nargs="?", const="-", metavar="PATH",
+                        help="write a self-contained HTML viewer (default: "
+                             "<replay-name>.html in the current directory)")
     parser.add_argument("--player", metavar="NAME_OR_PID",
                         help="show only this player's stream and findings "
                              "(name prefix or pid; text mode only)")
