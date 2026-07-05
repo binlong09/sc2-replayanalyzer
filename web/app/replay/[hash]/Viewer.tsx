@@ -172,7 +172,11 @@ export default function Viewer({ report }: { report: Report }) {
                   onMouseMove={(ev) => {
                     const t = tAt(ev.currentTarget, ev.clientX);
                     setCursorT(t);
-                    setTip({ x: ev.clientX, y: ev.clientY, metric: ci });
+                    setTip({
+                      x: Math.min(ev.clientX, window.innerWidth - 200),
+                      y: ev.clientY,
+                      metric: ci,
+                    });
                   }}
                   onClick={(ev) => scrollStreamsTo(tAt(ev.currentTarget, ev.clientX))}
                 >
