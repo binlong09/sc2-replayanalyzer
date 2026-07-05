@@ -39,6 +39,22 @@ python -m sc2ra "C:\...\Replays\Multiplayer" --out-dir data\reports     # batch 
 python -m sc2ra data\reports --summary --player kath --min-build 97364  # recurring mistakes, live patch
 ```
 
+## Web app (Next.js + Turso)
+
+`web/` is a deployable viewer over the same reports: a games list with a
+cross-game summary (recurring mistakes), and the full per-replay viewer
+(charts, findings, event streams).
+
+```powershell
+cd web; npm install; npm run dev          # http://localhost:3000, file-based DB (web/sc2ra.db)
+python -m sc2ra "C:\...\Replays\Multiplayer" --post http://localhost:3000/api/ingest
+```
+
+Deploy: create a Turso DB, set `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN`, and
+`INGEST_TOKEN` (see `web/.env.example`), deploy `web/` (e.g. Vercel), then
+ingest with `--post https://your-app/api/ingest --token <INGEST_TOKEN>`.
+Re-ingesting the same replay upserts by its sha256 hash - always idempotent.
+
 ## What's in the stream
 
 Per player, chronological, `mm:ss  supply  text`:
