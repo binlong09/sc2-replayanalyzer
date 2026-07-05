@@ -83,6 +83,18 @@ class TestSummarize:
         s = summarize(reports, "Katherine")
         assert s["games"] == 1
 
+    def test_unknown_results_not_counted_as_losses(self):
+        reports = [_report(), _report()]
+        reports[1]["players"][0]["result"] = "unknown"
+        reports[1]["winner_pid"] = None
+        s = summarize(reports, "Katherine")
+        assert s["wins"] == 1 and s["unknown_results"] == 1
+        assert "1W-0L-1U" in summary_to_text(s)
+
+    def test_foreign_json_ignored(self):
+        s = summarize([_report(), {"some": "other file"}], "Katherine")
+        assert s["games"] == 1
+
     def test_no_matching_games_raises(self):
         with pytest.raises(ValueError):
             summarize([_report()], "nobody")

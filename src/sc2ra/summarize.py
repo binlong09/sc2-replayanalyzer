@@ -41,7 +41,10 @@ def summarize(reports: list[dict[str, Any]], who: str,
     by_code: dict[str, dict[str, Any]] = {}
     buckets: dict[tuple[str, int], list[str]] = {}
 
+    unknown = 0
     for report in reports:
+        if "players" not in report or "findings" not in report:
+            continue  # not one of our report files
         if min_build is not None and (report.get("base_build") or 0) < min_build:
             continue
         me = _find_me(report, who)
@@ -50,6 +53,8 @@ def summarize(reports: list[dict[str, Any]], who: str,
         games += 1
         if me["result"] == "win":
             wins += 1
+        elif me["result"] == "unknown":
+            unknown += 1
         mine = [f for f in report["findings"] if f["pid"] == me["pid"]]
         if not mine:
             clean += 1
@@ -85,6 +90,7 @@ def summarize(reports: list[dict[str, Any]], who: str,
         "player": who,
         "games": games,
         "wins": wins,
+        "unknown_results": unknown,
         "clean_games": clean,
         "by_code": dict(sorted(by_code.items(), key=lambda kv: -kv[1]["count"])),
         "recurring": recurring,
@@ -97,9 +103,12 @@ def _fmt(seconds: float) -> str:
 
 
 def summary_to_text(s: dict[str, Any]) -> str:
+    losses = s["games"] - s["wins"] - s["unknown_results"]
+    record = f"{s['wins']}W-{losses}L"
+    if s["unknown_results"]:
+        record += f"-{s['unknown_results']}U"
     out = [
-        f"=== {s['player']}: {s['games']} games "
-        f"({s['wins']}W-{s['games'] - s['wins']}L), "
+        f"=== {s['player']}: {s['games']} games ({record}), "
         f"{s['clean_games']} with clean macro ===",
         "",
     ]
